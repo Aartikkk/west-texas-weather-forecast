@@ -6,7 +6,8 @@ Forecasts next-day high temperature and heat-stress days for West Texas from NOA
 
 - `download.py` downloads the daily weather file for one NOAA station (default: Lubbock airport, `USW00023042`) from NOAA's public data on AWS.
 - `clean.py` turns the raw file into one row per day (`date`, `high_f`, `low_f`, `rain_in`), drops values that failed NOAA quality checks, and draws a chart of the last 5 years.
-- `tests/` checks the unit conversions and the daily reshape.
+- `ingest.py` picks NOAA stations within 100 miles of Lubbock that have daily highs and lows since 1990 or earlier, and copies their full history plus recent data (from NOAA's yearly files) into an S3 bucket under `raw/`.
+- `tests/` checks the unit conversions, the daily reshape, the distance math and the station selection.
 - GitHub Actions (`.github/workflows/ci.yml`) runs the linter (ruff) and the tests on every push.
 
 ## How to run
@@ -19,6 +20,14 @@ pip install -r requirements.txt
 python download.py              # saves data/raw/USW00023042.csv
 python clean.py                 # saves data/clean/USW00023042_daily.csv and chart.png
 pytest                          # runs the tests
+python ingest.py                # copies Lubbock-area stations to S3 (needs .env, below)
+```
+
+`ingest.py` reads two settings from a `.env` file (not committed):
+
+```
+AWS_PROFILE=<profile in ~/.aws/credentials>
+WEATHER_BUCKET=<your S3 bucket name>
 ```
 
 ## Data

@@ -2,3 +2,5 @@ pandas
 matplotlib
 pytest
 ruff
+boto3
+python-dotenv
