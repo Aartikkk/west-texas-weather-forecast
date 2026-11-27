@@ -7,6 +7,7 @@ Forecasts next-day high temperature and heat-stress days for West Texas from NOA
 - `download.py` downloads the daily weather file for one NOAA station (default: Lubbock airport, `USW00023042`) from NOAA's public data on AWS.
 - `clean.py` turns the raw file into one row per day (`date`, `high_f`, `low_f`, `rain_in`), drops values that failed NOAA quality checks, and draws a chart of the last 5 years.
 - `tests/` checks the unit conversions and the daily reshape.
+- GitHub Actions (`.github/workflows/ci.yml`) runs the linter (ruff) and the tests on every push.
 
 ## How to run
 
