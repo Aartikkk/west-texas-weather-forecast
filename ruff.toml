@@ -1,0 +1,3 @@
+[lint.per-file-ignores]
+# Databricks provides spark, dbutils and display inside notebooks
+"notebooks/*" = ["F821"]

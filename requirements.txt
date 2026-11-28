@@ -4,3 +4,4 @@ pytest
 ruff
 boto3
 python-dotenv
+databricks-sdk

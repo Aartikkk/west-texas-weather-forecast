@@ -4,6 +4,8 @@
 2. Upload each station's full history to s3://<bucket>/raw/by_station/.
 3. Upload recent data from NOAA's yearly files (filtered to those stations)
    to s3://<bucket>/raw/by_year/, because the per-station files lag behind.
+4. Copy the same files into the Databricks Volume /Volumes/workspace/weather/raw/
+   (Databricks Free Edition cannot read a private S3 bucket directly).
 """
 import math
 import os
@@ -22,6 +24,7 @@ FIRST_YEAR_BY = 1990   # station must have data starting this year or earlier
 LAST_YEAR_FROM = 2024  # ...and still be reporting
 RECENT_YEARS = [2025, 2026]
 RAW = Path("data/raw")
+VOLUME = "/Volumes/workspace/weather/raw"
 COLUMNS = ["ID", "DATE", "ELEMENT", "DATA_VALUE", "M_FLAG", "Q_FLAG", "S_FLAG", "OBS_TIME"]
 
 
@@ -70,6 +73,20 @@ def recent_rows(year: int, ids: set) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True)
 
 
+def copy_to_volume(profile: str) -> None:
+    """Upload data/raw/stations.csv, by_station/ and by_year/ to the Databricks Volume."""
+    from databricks.sdk import WorkspaceClient
+
+    w = WorkspaceClient(profile=profile)
+    files = [RAW / "stations.csv", *sorted((RAW / "by_station").glob("*.csv")),
+             *sorted((RAW / "by_year").glob("*.csv"))]
+    for path in files:
+        target = f"{VOLUME}/{path.relative_to(RAW).as_posix()}"
+        with open(path, "rb") as f:
+            w.files.upload(target, f, overwrite=True)
+    print(f"copied {len(files)} files to {VOLUME}")
+
+
 def main():
     load_dotenv()
     bucket = os.environ["WEATHER_BUCKET"]
@@ -98,6 +115,8 @@ def main():
         rows.to_csv(out, index=False)
         s3.upload_file(str(out), bucket, f"raw/by_year/{year}.csv")
         print(f"uploaded raw/by_year/{year}.csv ({len(rows)} rows, last date {rows['DATE'].max()})")
+
+    copy_to_volume(os.environ["DATABRICKS_PROFILE"])
 
 
 if __name__ == "__main__":
