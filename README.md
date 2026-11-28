@@ -9,7 +9,8 @@ Forecasts next-day high temperature and heat-stress days for West Texas from NOA
 - `ingest.py` picks NOAA stations within 100 miles of Lubbock that have daily highs and lows since 1990 or earlier, and copies their full history plus recent data (from NOAA's yearly files) into an S3 bucket under `raw/`, and copies the same files into the Databricks Volume `/Volumes/workspace/weather/raw/`.
 - `notebooks/01_check_raw_volume.py` (runs in Databricks) reads the raw files with Spark and shows rows and date range per station.
 - `quality.py` holds the rules for impossible values (temperatures outside −30 to 125 °F, high below low, rain outside 0 to 15 in).
-- `tests/` checks the unit conversions, the daily reshape, the distance math, the station selection and the quality rules.
+- `metrics.py` scores forecasts (MAE, RMSE, heat-stress recall and precision).
+- `tests/` checks the unit conversions, the daily reshape, the distance math, the station selection, the quality rules and the scoring.
 - GitHub Actions (`.github/workflows/ci.yml`) runs the linter (ruff) and the tests on every push.
 
 ## Databricks pipeline (PySpark + Delta tables)
@@ -23,6 +24,31 @@ The notebooks in `notebooks/` run in order in Databricks. Each one writes a Delt
 | `04_gold.py` | `gold_daily_weather` | One row per station per day (high, low, rain) with station name, location and distance from Lubbock. Impossible values are set to empty. 33 stations, from 1893. |
 | `05_quality_checks.py` | — | Nine checks on the gold table (one row per station per day, value ranges, high not below low, no future dates, 33 stations). Stops with an error if any check fails. |
 | `06_features.py` | `features_daily` | Training table from 1990: highs and lows of the last 7 calendar days, 7- and 30-day averages, season, and tomorrow's high as the target. Split by time: train 1990–2018, validation 2019–2021, test 2022 onward. About 381,000 rows. |
+
+## Forecast models (scikit-learn, PyTorch, MLflow)
+
+Notebooks 07–10 train and compare three ways to forecast tomorrow's high. Every run (settings, scores, model file) is logged in the MLflow experiment `weather-forecast`. Models learn only from 1990–2018, the validation years (2019–2021) are used to choose settings, and the test years (2022 onward) are scored once at the end.
+
+| Notebook | What it does |
+|---|---|
+| `07_baseline.py` | Baseline rule: tomorrow's high = today's high. |
+| `08_random_forest.py` | scikit-learn Random Forest on 25 features (last 7 days, averages, rain, season, location). |
+| `09_lstm.py` | PyTorch LSTM that reads the last 8 days in order and predicts the change from today's high; stops training when validation stops improving. |
+| `10_compare.py` | Chooses each model's heat-flag line on validation, picks the final model, and scores all three on the test years once. Uses `metrics.py`. |
+
+`metrics.py` scores every model the same way: MAE and RMSE in °F, and heat-stress recall and precision (a heat-stress day is a high of 95 °F or more; the flag line is the forecast value that raises the flag).
+
+**Test results (2022 to Nov 2026):**
+
+| Model | MAE (°F) | RMSE (°F) | Heat recall | Heat precision | Flag line |
+|---|---|---|---|---|---|
+| Baseline | 6.88 | 9.61 | 0.830 | 0.744 | 93.5 °F |
+| Random Forest | 6.08 | 8.13 | 0.809 | 0.781 | 92.5 °F |
+| **LSTM (final)** | **5.87** | **8.12** | **0.817** | **0.774** | 93.0 °F |
+
+The LSTM's average error is 14.7% lower than the baseline's.
+
+The notebooks run from a Databricks Git folder linked to this repo, so they import `metrics.py` directly. After a push, pull the Git folder in Databricks to get the new code.
 
 ## How to run
 
