@@ -12,8 +12,18 @@
 
 # COMMAND ----------
 
-import os
+# PyTorch may not be preinstalled on serverless compute: install the CPU build if needed
+import importlib.util
+import subprocess
 import sys
+
+if importlib.util.find_spec("torch") is None:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "torch",
+                           "--index-url", "https://download.pytorch.org/whl/cpu"])
+
+# COMMAND ----------
+
+import os
 
 # Find the repo root (the folder holding metrics.py) and make it importable
 here = os.getcwd()
