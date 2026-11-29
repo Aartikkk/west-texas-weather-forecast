@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 pandas
 numpy
 matplotlib
@@ -6,3 +7,4 @@ ruff
 boto3
 python-dotenv
 databricks-sdk
+torch
