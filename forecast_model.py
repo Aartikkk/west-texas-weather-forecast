@@ -48,6 +48,27 @@ def spark_round(x, digits):
     return float(Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP))
 
 
+def spark_sum(values):
+    """Add values one by one in date order, skipping missing ones, like Spark's window sum.
+
+    The order matters: float error can push a value like 97.65 just above or below the half,
+    which changes how it rounds. pandas and Python's sum() add in other ways, so they can differ.
+    Returns NaN when every value is missing (Spark gives null).
+    """
+    total, count = 0.0, 0
+    for v in values:
+        if not pd.isna(v):
+            total += float(v)
+            count += 1
+    return total if count else float("nan")
+
+
+def spark_avg(values):
+    """Average like Spark: the one-by-one sum divided by the number of non-missing values."""
+    present = [v for v in values if not pd.isna(v)]
+    return spark_sum(present) / len(present) if present else float("nan")
+
+
 def features_for_day(daily, day, lat, lon):
     """Model inputs for one station on `day`, from its daily rows (columns date, high_f, low_f, rain_in).
 
@@ -68,10 +89,10 @@ def features_for_day(daily, day, lat, lon):
         row[f"high_{name}"], row[f"low_{name}"] = float(high), float(low)
 
     last7 = window.iloc[-7:]
-    row["high_avg_7d"] = spark_round(last7["high_f"].mean(), 1)
-    row["high_avg_30d"] = spark_round(window["high_f"].mean(), 1)
-    row["rain_sum_7d"] = spark_round(last7["rain_in"].sum(min_count=1), 2)
-    row["rain_sum_30d"] = spark_round(window["rain_in"].sum(min_count=1), 2)
+    row["high_avg_7d"] = spark_round(spark_avg(last7["high_f"]), 1)
+    row["high_avg_30d"] = spark_round(spark_avg(window["high_f"]), 1)
+    row["rain_sum_7d"] = spark_round(spark_sum(last7["rain_in"]), 2)
+    row["rain_sum_30d"] = spark_round(spark_sum(window["rain_in"]), 2)
     doy = day.day_of_year
     row["season_sin"] = spark_round(math.sin(2 * math.pi * doy / 365.25), 4)
     row["season_cos"] = spark_round(math.cos(2 * math.pi * doy / 365.25), 4)

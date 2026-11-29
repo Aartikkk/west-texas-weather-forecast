@@ -83,3 +83,11 @@ def test_exported_model_gives_the_same_forecasts_as_databricks():
         row = fm.features_for_day(g, c.date, stations.at[c.station_id, "lat"], stations.at[c.station_id, "lon"])
         assert row is not None, c.station_id
         assert abs(fc.predict([row])[0] - c.forecast_high) < 0.01, c.station_id
+
+
+def test_sum_is_one_by_one_in_order_like_spark():
+    values = [0.1] * 10
+    assert fm.spark_sum(values) != 1.0          # one-by-one float adding drifts
+    assert fm.spark_sum(values) == 0.9999999999999999
+    assert math.isnan(fm.spark_sum([np.nan, np.nan]))
+    assert fm.spark_avg([1.0, np.nan, 2.0]) == 1.5
