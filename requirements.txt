@@ -8,3 +8,6 @@ boto3
 python-dotenv
 databricks-sdk
 torch
+fastapi
+uvicorn
+httpx
