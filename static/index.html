@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>West Texas Weather Forecast</title>
+  <meta name="description" content="Tomorrow's high and heat-stress flag for 33 weather stations within 100 miles of Lubbock, Texas.">
+  <script>
+    // Set the theme before anything paints: ?theme=, then saved choice, then the computer's setting
+    (function () {
+      var q = new URLSearchParams(location.search).get("theme");
+      var saved = null;
+      try { saved = localStorage.getItem("theme"); } catch (e) {}
+      var t = q || saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = t === "dark" ? "dark" : "light";
+    })();
+  </script>
+  <link rel="preload" href="/static/fonts/source-serif-4-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css?v=__V__">
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-title">
+      <h1>West Texas Weather Forecast</h1>
+      <p class="bar-note" id="bar-note">What the model forecast for 33 stations around Lubbock, next to what really happened.</p>
+    </div>
+    <nav class="bar-links">
+      <button type="button" class="link-button" id="theme-toggle" aria-label="Switch colour theme">Dark mode</button>
+      <a href="/docs">API</a>
+      <a href="https://github.com/Aartikkk/west-texas-weather-forecast">Source code</a>
+    </nav>
+  </header>
+
+  <section class="timebar" aria-label="Choose a day">
+    <div class="tb-top">
+      <div class="tb-date">
+        <p class="tb-label">Showing the forecast for</p>
+        <h2 id="tb-date"></h2>
+        <p class="tb-sub" id="tb-sub"></p>
+      </div>
+      <div class="tb-controls">
+        <button type="button" class="btn" id="prev-day" aria-label="Previous day">◀ Day</button>
+        <button type="button" class="btn btn-main" id="play" aria-pressed="false">Play</button>
+        <button type="button" class="btn" id="next-day" aria-label="Next day">Day ▶</button>
+        <button type="button" class="btn" id="latest">Latest</button>
+      </div>
+    </div>
+    <div class="timeline" id="timeline"></div>
+    <p class="hint tl-hint">Region's average real high each day, with heat days underneath. Click or drag to pick a day, or use the ← → keys.</p>
+    <div class="notable" id="notable"></div>
+  </section>
+
+  <main class="layout">
+    <section class="map-wrap" aria-label="Map of stations around Lubbock">
+      <div id="map"></div>
+      <div class="map-top">
+        <div class="seg" role="group" aria-label="Colour the map by">
+          <span>Colour by</span>
+          <button type="button" data-mode="real" aria-pressed="true">Real high</button>
+          <button type="button" data-mode="miss" aria-pressed="false">Forecast miss</button>
+        </div>
+        <p class="map-hint">Click a station to see it below</p>
+      </div>
+      <div class="map-key" id="map-key" aria-hidden="true"></div>
+    </section>
+
+    <div class="side">
+      <section class="details" id="details" aria-live="polite">
+        <p class="muted">Loading stations…</p>
+      </section>
+
+      <section class="table-block" aria-labelledby="table-title">
+        <div class="table-head">
+          <h3 id="table-title">All stations that day</h3>
+          <span class="hint">Click a row to select · click a title to sort</span>
+        </div>
+        <div class="table-wrap">
+          <table class="stations" id="stations">
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" data-sort="name">Station</button></th>
+                <th scope="col" class="num"><button type="button" data-sort="miles" aria-sort="ascending">Miles</button></th>
+                <th scope="col" class="num"><button type="button" data-sort="forecast">Forecast</button></th>
+                <th scope="col" class="num"><button type="button" data-sort="real">Real</button></th>
+                <th scope="col" class="num"><button type="button" data-sort="miss">Miss</button></th>
+                <th scope="col" class="plain">Heat flag</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="chart-wrap" aria-labelledby="chart-title">
+      <div class="chart-head">
+        <h2 id="chart-title">Around this day</h2>
+        <ul class="legend" aria-label="Legend">
+          <li><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-actual"/></svg>Real high</li>
+          <li><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" class="key-forecast"/></svg>Forecast, made the day before</li>
+          <li><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-heat"/></svg><span id="heat-key">Heat line</span></li>
+          <li><i class="key-band" aria-hidden="true"></i>Heat day (95 °F or more)</li>
+        </ul>
+      </div>
+      <p class="chart-sub muted" id="chart-sub"></p>
+      <div class="chart" id="chart"></div>
+      <dl class="stats" id="stats"></dl>
+    </section>
+
+    <section class="miss-wrap" aria-labelledby="miss-title">
+      <div class="miss-head">
+        <h2 id="miss-title">How far off each forecast was</h2>
+        <div class="miss-scale" aria-hidden="true">
+          <span>Too low</span>
+          <span class="cells"><i class="m0"></i><i class="m1"></i><i class="m2"></i><i class="m3"></i><i class="m4"></i><i class="m5"></i><i class="m6"></i></span>
+          <span>Too high</span>
+        </div>
+      </div>
+      <p class="chart-sub muted" id="miss-sub"></p>
+      <div class="miss" id="miss"></div>
+      <details class="chart-table">
+        <summary>Show these days as a table</summary>
+        <div id="chart-table"></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Data: NOAA Global Historical Climatology Network Daily</span>
+    <span>Model: PyTorch LSTM, average miss 5.9 °F on 2022–2026 test days</span>
+    <span>County outlines: US Census Bureau</span>
+  </footer>
+
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script src="/static/app.js?v=__V__"></script>
+</body>
+</html>

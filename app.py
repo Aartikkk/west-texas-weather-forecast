@@ -13,13 +13,27 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 import forecast_model as fm
+import timeline as tl
 
-ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
+ROOT = Path(__file__).resolve().parent
+ARTIFACTS = ROOT / "artifacts"
+STATIC = ROOT / "static"
 MAX_AGE_DAYS = 14        # older station data is not a forecast for "tomorrow" any more
 TEST_MAE_F = 5.87        # LSTM average error on the test years 2022+ (notebooks/10_compare)
 MODEL_NAME = "PyTorch LSTM"
+
+
+KEEP_UPPER = {"NWR", "FAA", "AP", "INTL"}
+
+
+def display_name(raw):
+    """NOAA names are upper case ("MULESHOE NWR"); show them as "Muleshoe NWR"."""
+    return " ".join(w if w in KEEP_UPPER or not w.isalpha() else w.capitalize() for w in raw.split())
 
 
 def load_snapshot(folder=ARTIFACTS):
@@ -43,7 +57,7 @@ def load_snapshot(folder=ARTIFACTS):
 
 
 def build_answer(st, feats, forecaster, snapshot_day):
-    base = {"station_id": st["station_id"], "station_name": st["station_name"],
+    base = {"station_id": st["station_id"], "station_name": display_name(st["station_name"]),
             "snapshot_date": str(snapshot_day)}
     if feats is None or (snapshot_day - feats["date"]) > timedelta(days=MAX_AGE_DAYS):
         last_full = str(feats["date"]) if feats else None
@@ -62,13 +76,23 @@ def build_answer(st, feats, forecaster, snapshot_day):
 
 STATIONS, FORECASTS, SNAPSHOT_DAY = load_snapshot()
 BY_ID = {s["station_id"]: s for s in STATIONS}
+HEAT_LINE_F = json.loads((ARTIFACTS / "scaling.json").read_text())["flag_line_f"]
+HEAT_DAY_F = tl.HEAT_DAY_F
+TEST = tl.load(ARTIFACTS / "test_forecasts.csv", HEAT_LINE_F)
+DAYS = tl.daily_summary(TEST)
+DATES = set(DAYS["date"])
+NOTABLE = tl.notable_days(DAYS)
+COMPACT = tl.compact(TEST)
 
 app = FastAPI(
     title="West Texas Weather Forecast",
     version="1.0",
     description=("Tomorrow's high temperature and a heat-stress flag for 33 NOAA stations within "
-                 f"100 miles of Lubbock, Texas. Data snapshot through {SNAPSHOT_DAY}."),
+                 f"100 miles of Lubbock, Texas. Data snapshot through {SNAPSHOT_DAY}. "
+                 "The /timeline, /day, /notable and /history routes cover every forecast on the "
+                 "test years (2022 on), compared with the real high."),
 )
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.get("/health", summary="Is the API up")
@@ -78,16 +102,88 @@ def health():
 
 @app.get("/stations", summary="All stations, nearest to Lubbock first")
 def stations():
-    return [{"station_id": s["station_id"], "station_name": s["station_name"],
+    return [{"station_id": s["station_id"], "station_name": display_name(s["station_name"]),
              "lat": s["lat"], "lon": s["lon"], "miles_from_lubbock": round(s["miles_from_lubbock"], 1),
              "first_date": s["first_date"], "last_date": s["last_date"],
              "has_forecast": FORECASTS[s["station_id"]]["status"] == "ok"}
             for s in STATIONS]
 
 
-@app.get("/forecast", summary="Tomorrow's high and heat-stress flag for one station")
-def forecast(station: str = Query(..., description="Station id from /stations, e.g. USW00023042 (Lubbock airport)")):
+STATION_QUERY = Query(..., description="Station id from /stations, e.g. USW00023042 (Lubbock airport)")
+
+
+def known_station(station):
     sid = station.strip().upper()
     if sid not in BY_ID:
         raise HTTPException(status_code=404, detail=f"Unknown station '{station}'. See /stations for valid ids.")
-    return FORECASTS[sid]
+    return sid
+
+
+@app.get("/forecast", summary="Tomorrow's high and heat-stress flag for one station")
+def forecast(station: str = STATION_QUERY):
+    return FORECASTS[known_station(station)]
+
+
+def check_date(value, name):
+    try:
+        return str(pd.Timestamp(value).date())
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=422, detail=f"{name} must be a date like 2025-07-14") from None
+
+
+@app.get("/history", summary="One station's test-year forecasts vs the real high (last 90 unless start/end given)")
+def history(station: str = STATION_QUERY,
+            start: str | None = Query(None, description="First day, e.g. 2025-06-01"),
+            end: str | None = Query(None, description="Last day, e.g. 2025-08-31")):
+    sid = known_station(station)
+    rows = TEST[TEST["station_id"] == sid]
+    if start or end:
+        if start:
+            rows = rows[rows["forecast_for"] >= check_date(start, "start")]
+        if end:
+            rows = rows[rows["forecast_for"] <= check_date(end, "end")]
+    else:
+        rows = rows.tail(90)
+    return {"station_id": sid, "heat_line_f": HEAT_LINE_F, "heat_day_f": HEAT_DAY_F,
+            "rows": [{"forecast_for": r.forecast_for, "forecast_high_f": round(float(r.forecast_high), 1),
+                      "actual_high_f": round(float(r.actual_high), 1)} for r in rows.itertuples(index=False)]}
+
+
+@app.get("/timeline", summary="Every test-year day across all stations: average real high, miss and heat days")
+def timeline_days():
+    return {"heat_line_f": HEAT_LINE_F, "heat_day_f": HEAT_DAY_F,
+            "first_date": DAYS["date"].iloc[0], "last_date": DAYS["date"].iloc[-1],
+            "days": DAYS.to_dict(orient="records")}
+
+
+@app.get("/day", summary="All stations on one test-year day: forecast vs real high and how the heat flag did")
+def day(date: str = Query(..., description="A day from /timeline, e.g. 2025-07-14")):
+    d = check_date(date, "date")
+    if d not in DATES:
+        raise HTTPException(status_code=404, detail=f"No forecasts on {d}. See /timeline for the days covered.")
+    summary = DAYS[DAYS["date"] == d].iloc[0].to_dict()
+    return {**summary, "heat_line_f": HEAT_LINE_F, "heat_day_f": HEAT_DAY_F, "stations": tl.day_rows(TEST, d)}
+
+
+@app.get("/notable", summary="A few test-year days worth a look: hottest, longest heat wave, worst and best forecasts")
+def notable():
+    return NOTABLE
+
+
+@app.get("/test-forecasts", summary="Every test-year forecast in one compact download (used by the web page)")
+def test_forecasts():
+    return COMPACT
+
+
+# The web page: static/index.html at "/", its files under /static
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+# A version stamp on the page's script and style links, so browsers fetch new files after an update
+ASSET_VERSION = str(int(max((STATIC / f).stat().st_mtime for f in ("app.js", "style.css"))))
+PAGE = (STATIC / "index.html").read_text(encoding="utf-8").replace("__V__", ASSET_VERSION)
+
+
+@app.get("/", include_in_schema=False)
+def page():
+    return HTMLResponse(PAGE, headers={"Cache-Control": "no-cache"})
