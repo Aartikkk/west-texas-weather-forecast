@@ -9,7 +9,7 @@
 # MAGIC | `scaling.json` | Scaling numbers, model size, heat-flag line (from `final_test`), run ids |
 # MAGIC | `stations.json` | The 33 stations: name, location, miles from Lubbock, first and last day of data |
 # MAGIC | `recent_weather.csv` | Each station's last 45 days of high, low and rain (enough for a forecast) |
-# MAGIC | `forecast_history.csv` | Last 90 test-year days per station: what the LSTM forecast vs the real high |
+# MAGIC | `test_forecasts.csv` | Every test-year forecast (2022 on), all stations: what the LSTM forecast vs the real high |
 # MAGIC | `check_forecasts.csv` | Each station's newest forecast made here, so the laptop can confirm it gets the same |
 # MAGIC
 # MAGIC Model code comes from `forecast_model.py`, so run this from the Databricks **Git folder**.
@@ -56,7 +56,7 @@ fm = importlib.reload(fm)
 GOLD = "workspace.weather.gold_daily_weather"
 FEATURES = "workspace.weather.features_daily"
 OUT = "/Volumes/workspace/weather/exports"
-RECENT_DAYS, HISTORY_DAYS = 45, 90
+RECENT_DAYS = 45
 
 spark.sql("CREATE VOLUME IF NOT EXISTS workspace.weather.exports")
 user = spark.sql("SELECT current_user()").first()[0]
@@ -157,13 +157,15 @@ recent = (spark.table(GOLD)
           .orderBy("station_id", "date").toPandas())
 recent.to_csv(f"{OUT}/recent_weather.csv", index=False)
 
-# Last 90 test days per station: forecast made on `date` for `forecast_for` vs what really happened
+# Every test-year forecast: made on `date` for `forecast_for` (the next day) vs what really happened
 test["forecast_high"] = np.round(new, 1)
-history = test.sort_values("date").groupby("station_id").tail(HISTORY_DAYS)
-history = history.assign(forecast_for=pd.to_datetime(history["date"]) + pd.Timedelta(days=1))
-history = history.rename(columns={"target_high_tomorrow": "actual_high"})
-history[["station_id", "date", "forecast_for", "forecast_high", "actual_high"]].to_csv(
-    f"{OUT}/forecast_history.csv", index=False, date_format="%Y-%m-%d")
+history = test.assign(forecast_for=pd.to_datetime(test["date"]) + pd.Timedelta(days=1))
+history = history.rename(columns={"target_high_tomorrow": "actual_high"}).sort_values(["forecast_for", "station_id"])
+history[["forecast_for", "station_id", "forecast_high", "actual_high"]].to_csv(
+    f"{OUT}/test_forecasts.csv", index=False, date_format="%Y-%m-%d")
+old_file = f"{OUT}/forecast_history.csv"   # replaced by test_forecasts.csv
+if os.path.exists(old_file):
+    os.remove(old_file)
 
 # Newest forecast per station from recent_weather (what the API should give)
 recent["date"] = pd.to_datetime(recent["date"])
