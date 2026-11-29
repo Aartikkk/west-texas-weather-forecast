@@ -49,6 +49,10 @@ from pyspark.sql import functions as F
 import __main__
 import forecast_model as fm
 
+# Always read the current forecast_model.py: a notebook that stayed attached
+# would otherwise keep using the copy it imported on an earlier run
+fm = importlib.reload(fm)
+
 GOLD = "workspace.weather.gold_daily_weather"
 FEATURES = "workspace.weather.features_daily"
 OUT = "/Volumes/workspace/weather/exports"
