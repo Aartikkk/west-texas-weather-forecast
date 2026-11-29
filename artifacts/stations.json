@@ -1,0 +1,299 @@
+[
+  {
+    "station_id": "USW00023042",
+    "station_name": "LUBBOCK",
+    "lat": 33.6542,
+    "lon": -101.8142,
+    "miles_from_lubbock": 5.8,
+    "first_date": "1947-01-01",
+    "last_date": "2026-11-21"
+  },
+  {
+    "station_id": "USC00410012",
+    "station_name": "ABERNATHY",
+    "lat": 33.8411,
+    "lon": -101.8508,
+    "miles_from_lubbock": 18.2,
+    "first_date": "1943-11-01",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00418818",
+    "station_name": "TAHOKA",
+    "lat": 33.17,
+    "lon": -101.81,
+    "miles_from_lubbock": 28.3,
+    "first_date": "1913-03-04",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00415183",
+    "station_name": "LEVELLAND",
+    "lat": 33.55,
+    "lon": -102.3758,
+    "miles_from_lubbock": 30.0,
+    "first_date": "1926-02-01",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00415265",
+    "station_name": "LITTLEFIELD",
+    "lat": 33.8689,
+    "lon": -102.2583,
+    "miles_from_lubbock": 30.7,
+    "first_date": "1966-07-01",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00412121",
+    "station_name": "CROSBYTON",
+    "lat": 33.6608,
+    "lon": -101.2778,
+    "miles_from_lubbock": 33.7,
+    "first_date": "1893-01-01",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00411128",
+    "station_name": "BROWNFIELD",
+    "lat": 33.1908,
+    "lon": -102.2681,
+    "miles_from_lubbock": 35.8,
+    "first_date": "1953-10-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00417206",
+    "station_name": "POST",
+    "lat": 33.1983,
+    "lon": -101.3747,
+    "miles_from_lubbock": 38.2,
+    "first_date": "1910-05-06",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00413214",
+    "station_name": "FLOYDADA",
+    "lat": 33.9847,
+    "lon": -101.3339,
+    "miles_from_lubbock": 41.1,
+    "first_date": "1911-04-14",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00417079",
+    "station_name": "PLAINVIEW",
+    "lat": 34.1892,
+    "lon": -101.7022,
+    "miles_from_lubbock": 43.1,
+    "first_date": "1908-09-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00416644",
+    "station_name": "OLTON",
+    "lat": 34.1794,
+    "lon": -102.135,
+    "miles_from_lubbock": 44.6,
+    "first_date": "1928-04-01",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00416074",
+    "station_name": "MORTON",
+    "lat": 33.7186,
+    "lon": -102.7586,
+    "miles_from_lubbock": 52.9,
+    "first_date": "1935-05-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00413972",
+    "station_name": "HART",
+    "lat": 34.3697,
+    "lon": -102.1175,
+    "miles_from_lubbock": 56.7,
+    "first_date": "1947-01-01",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00418566",
+    "station_name": "SPUR",
+    "lat": 33.4792,
+    "lon": -100.8761,
+    "miles_from_lubbock": 56.8,
+    "first_date": "1911-05-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00416137",
+    "station_name": "MULESHOE NWR",
+    "lat": 33.9561,
+    "lon": -102.7778,
+    "miles_from_lubbock": 59.1,
+    "first_date": "1980-02-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00413411",
+    "station_name": "GAIL",
+    "lat": 32.7744,
+    "lon": -101.4539,
+    "miles_from_lubbock": 60.2,
+    "first_date": "1897-01-01",
+    "last_date": "2026-11-23"
+  },
+  {
+    "station_id": "USC00417074",
+    "station_name": "PLAINS",
+    "lat": 33.1869,
+    "lon": -102.8281,
+    "miles_from_lubbock": 62.3,
+    "first_date": "1925-01-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00416135",
+    "station_name": "MULESHOE #1",
+    "lat": 34.2192,
+    "lon": -102.7328,
+    "miles_from_lubbock": 67.1,
+    "first_date": "1921-08-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00415658",
+    "station_name": "MATADOR",
+    "lat": 34.025,
+    "lon": -100.8117,
+    "miles_from_lubbock": 67.4,
+    "first_date": "1947-11-28",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00419175",
+    "station_name": "TULIA",
+    "lat": 34.5583,
+    "lon": -101.7239,
+    "miles_from_lubbock": 68.2,
+    "first_date": "1948-11-17",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00418323",
+    "station_name": "SILVERTON",
+    "lat": 34.4733,
+    "lon": -101.3022,
+    "miles_from_lubbock": 69.5,
+    "first_date": "1925-01-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00412408",
+    "station_name": "DENVER CITY",
+    "lat": 32.9694,
+    "lon": -102.8264,
+    "miles_from_lubbock": 70.1,
+    "first_date": "1986-05-09",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00412464",
+    "station_name": "DIMMITT",
+    "lat": 34.5442,
+    "lon": -102.3019,
+    "miles_from_lubbock": 71.5,
+    "first_date": "1959-05-10",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00414570",
+    "station_name": "JAYTON",
+    "lat": 33.2542,
+    "lon": -100.5731,
+    "miles_from_lubbock": 77.2,
+    "first_date": "1910-06-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00419191",
+    "station_name": "TURKEY",
+    "lat": 34.3961,
+    "lon": -100.8967,
+    "miles_from_lubbock": 78.8,
+    "first_date": "1941-01-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00418433",
+    "station_name": "SNYDER",
+    "lat": 32.71,
+    "lon": -100.9111,
+    "miles_from_lubbock": 81.1,
+    "first_date": "1911-05-01",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00413828",
+    "station_name": "GUTHRIE",
+    "lat": 33.6267,
+    "lon": -100.3369,
+    "miles_from_lubbock": 87.4,
+    "first_date": "1947-09-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00413368",
+    "station_name": "FRIONA",
+    "lat": 34.6397,
+    "lon": -102.7228,
+    "miles_from_lubbock": 88.6,
+    "first_date": "1927-11-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00414098",
+    "station_name": "HEREFORD",
+    "lat": 34.8172,
+    "lon": -102.4003,
+    "miles_from_lubbock": 91.1,
+    "first_date": "1905-01-10",
+    "last_date": "2026-11-02"
+  },
+  {
+    "station_id": "USC00297008",
+    "station_name": "PORTALES",
+    "lat": 34.1742,
+    "lon": -103.3519,
+    "miles_from_lubbock": 95.2,
+    "first_date": "1905-01-01",
+    "last_date": "2026-11-24"
+  },
+  {
+    "station_id": "USC00411430",
+    "station_name": "CANYON",
+    "lat": 34.9806,
+    "lon": -101.9264,
+    "miles_from_lubbock": 97.0,
+    "first_date": "1923-04-01",
+    "last_date": "2026-09-30"
+  },
+  {
+    "station_id": "USC00410394",
+    "station_name": "ASPERMONT",
+    "lat": 33.1525,
+    "lon": -100.2331,
+    "miles_from_lubbock": 98.1,
+    "first_date": "1911-07-01",
+    "last_date": "2026-11-25"
+  },
+  {
+    "station_id": "USC00294028",
+    "station_name": "HOBBS FAA",
+    "lat": 32.6933,
+    "lon": -103.2125,
+    "miles_from_lubbock": 99.5,
+    "first_date": "1941-09-01",
+    "last_date": "2026-11-22"
+  }
+]
