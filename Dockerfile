@@ -1,6 +1,9 @@
 # Web app image: FastAPI + the saved LSTM model + the web page.
 FROM python:3.12-slim
 
+# Links the image on GitHub's registry (GHCR) to this repo
+LABEL org.opencontainers.image.source="https://github.com/Aartikkk/west-texas-weather-forecast"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1

@@ -52,6 +52,5 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Build and push image
         run: |
-          docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
-          docker push "$IMAGE:latest"
-          docker push "$IMAGE:${{ github.sha }}"
+          docker buildx build --provenance=false --push \
+            -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
