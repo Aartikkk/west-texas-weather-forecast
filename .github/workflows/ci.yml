@@ -54,3 +54,7 @@ jobs:
         run: |
           docker buildx build --provenance=false --push \
             -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
+      - name: Tell Render to deploy the new image
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$HOOK" > /dev/null
