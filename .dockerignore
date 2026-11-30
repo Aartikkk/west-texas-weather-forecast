@@ -1,0 +1,10 @@
+.venv/
+.git/
+.github/
+.env
+data/
+notebooks/
+tests/
+tools/
+**/__pycache__/
+*.png

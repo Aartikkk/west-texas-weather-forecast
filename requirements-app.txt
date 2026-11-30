@@ -1,0 +1,8 @@
+# Packages the web app needs to run (used by the Dockerfile).
+# Versions match the ones the tests pass with locally.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+pandas==3.1.1
+numpy==2.5.5
+fastapi==0.165.0
+uvicorn==0.55.0
