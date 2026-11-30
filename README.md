@@ -2,6 +2,8 @@
 
 Forecasts next-day high temperature and heat-stress days for West Texas from NOAA daily weather records.
 
+**Live site:** https://west-texas-weather.onrender.com (free hosting: the first visit after a quiet spell takes about a minute to wake up)
+
 ## What it does now
 
 - `download.py` downloads the daily weather file for one NOAA station (default: Lubbock airport, `USW00023042`) from NOAA's public data on AWS.
@@ -11,7 +13,7 @@ Forecasts next-day high temperature and heat-stress days for West Texas from NOA
 - `quality.py` holds the rules for impossible values (temperatures outside −30 to 125 °F, high below low, rain outside 0 to 15 in).
 - `metrics.py` scores forecasts (MAE, RMSE, heat-stress recall and precision).
 - `tests/` checks the unit conversions, the daily reshape, the distance math, the station selection, the quality rules and the scoring.
-- GitHub Actions (`.github/workflows/ci.yml`) runs the linter (ruff) and the tests on every push.
+- GitHub Actions (`.github/workflows/ci.yml`) runs the linter (ruff) and the tests on every push, builds the Docker image, and deploys pushes to `main` (see [Deployment](#deployment)).
 
 ## Databricks pipeline (PySpark + Delta tables)
 
@@ -50,6 +52,38 @@ The LSTM's average error is 14.7% lower than the baseline's.
 
 The notebooks run from a Databricks Git folder linked to this repo, so they import `metrics.py` directly. After a push, pull the Git folder in Databricks to get the new code.
 
+## Web app and API (FastAPI)
+
+`notebooks/11_export_model.py` saves the final LSTM and the data the app needs into `artifacts/`: model weights, scaling numbers, station list, each station's recent weather, and every test-year forecast next to the real high. `forecast_model.py` loads the model and gives the same forecast on a laptop as in Databricks.
+
+`app.py` serves the API and the web page from those files. It does not fetch live weather, so every answer says which day its data runs through.
+
+| Route | What it returns |
+|---|---|
+| `/` | Web page: pick any test-year day, see the map of stations coloured by real high or forecast miss, the forecast vs the real high, a chart of the days around it, and a calendar of daily misses |
+| `/stations` | All 33 stations, nearest to Lubbock first |
+| `/forecast?station=<id>` | Tomorrow's high and heat-stress flag for one station (or `no_recent_data`) |
+| `/history`, `/timeline`, `/day`, `/notable`, `/test-forecasts` | Test-year forecasts vs real highs, used by the web page |
+| `/health` | Is the app up |
+| `/docs` | Interactive API docs |
+
+## Docker
+
+The `Dockerfile` builds a small image with only what the app needs to run (`requirements-app.txt`, the app code, `artifacts/` and `static/`). It runs as a normal user and listens on the `PORT` setting (8000 by default).
+
+```bash
+docker build -t west-texas-weather .
+docker run -p 8000:8000 west-texas-weather     # then open http://127.0.0.1:8000
+```
+
+## Deployment
+
+Every push to `main` goes through these GitHub Actions jobs. Each one runs only if the one before it passed:
+
+1. **test**: ruff linter and pytest
+2. **docker**: builds the image, starts it, and checks that `/health` answers
+3. **publish**: pushes the image to GitHub Container Registry (`ghcr.io/aartikkk/west-texas-weather-forecast`, tagged `latest` and the commit ID), then calls a Render deploy hook (stored as the `RENDER_DEPLOY_HOOK` secret). Render pulls the new image and puts it live.
+
 ## How to run
 
 ```bash
@@ -61,6 +95,7 @@ python download.py              # saves data/raw/USW00023042.csv
 python clean.py                 # saves data/clean/USW00023042_daily.csv and chart.png
 pytest                          # runs the tests
 python ingest.py                # copies Lubbock-area stations to S3 and Databricks (needs .env, below)
+uvicorn app:app --reload        # web page at http://127.0.0.1:8000, API docs at /docs
 ```
 
 `ingest.py` reads three settings from a `.env` file (not committed):
