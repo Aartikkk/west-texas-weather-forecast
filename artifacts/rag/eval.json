@@ -1,0 +1,548 @@
+{
+  "meaning": {
+    "summary": {
+      "questions": 17,
+      "k": 3,
+      "guide_hit_at_k": 1.0,
+      "chunk_hit_at_k": 0.765,
+      "chunk_hit_at_1": 0.647,
+      "chunk_mrr": 0.711
+    },
+    "questions": [
+      {
+        "question": "At what average temperature does cotton stop holding on to its bolls?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-001",
+          "az1448-004",
+          "az1448-011"
+        ]
+      },
+      {
+        "question": "How much cooler than the air is a cotton canopy during the day?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-008",
+          "az1448-007",
+          "az1448-009"
+        ]
+      },
+      {
+        "question": "What counts as Level 2 heat stress in cotton?",
+        "guide_rank": 1,
+        "chunk_rank": null,
+        "top": [
+          "az1448-000",
+          "az1448-022",
+          "az1448-027"
+        ]
+      },
+      {
+        "question": "How many days after bloom do heat-stressed cotton bolls fall off?",
+        "guide_rank": 1,
+        "chunk_rank": 3,
+        "top": [
+          "az1448-016",
+          "az1448-017",
+          "az1448-004"
+        ]
+      },
+      {
+        "question": "Can planting date reduce the risk of heat stress in cotton?",
+        "guide_rank": 1,
+        "chunk_rank": 9,
+        "top": [
+          "az1448-000",
+          "az1448-025",
+          "az1448-027"
+        ]
+      },
+      {
+        "question": "Why does water stress make cotton leaves hotter?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-027",
+          "az1448-000",
+          "az1448-010"
+        ]
+      },
+      {
+        "question": "How did the June 2022 heat wave affect Texas cotton at bloom?",
+        "guide_rank": 1,
+        "chunk_rank": null,
+        "top": [
+          "agrilife_2022_heat-002",
+          "agrilife_2024_cotton-000",
+          "agrilife_2024_cotton-008"
+        ]
+      },
+      {
+        "question": "Are later-planted crops in the Texas Plains more at risk in a heat wave?",
+        "guide_rank": 1,
+        "chunk_rank": 2,
+        "top": [
+          "agrilife_2022_heat-000",
+          "agrilife_2022_heat-002",
+          "umn_2020_small_grains-001"
+        ]
+      },
+      {
+        "question": "How was South Plains dryland cotton rated in August 2024?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "agrilife_2024_cotton-007",
+          "agrilife_2024_cotton-006",
+          "agrilife_2024_cotton-000"
+        ]
+      },
+      {
+        "question": "How many acres of cotton did South Plains growers expect to harvest in 2024?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "agrilife_2024_cotton-007",
+          "agrilife_2024_cotton-000",
+          "agrilife_2024_cotton-006"
+        ]
+      },
+      {
+        "question": "Which growth stages of sorghum are most sensitive to high temperature?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "prasad_2015_sorghum-000",
+          "prasad_2015_sorghum-006",
+          "prasad_2015_sorghum-010"
+        ]
+      },
+      {
+        "question": "What day and night temperatures lowered sorghum floret fertility in the study?",
+        "guide_rank": 1,
+        "chunk_rank": 7,
+        "top": [
+          "prasad_2015_sorghum-000",
+          "prasad_2015_sorghum-038",
+          "prasad_2015_sorghum-037"
+        ]
+      },
+      {
+        "question": "How much would sorghum yields drop with one degree Celsius of warming?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "ers_2022_sorghum-001",
+          "ers_2022_sorghum-002",
+          "ers_2022_sorghum-000"
+        ]
+      },
+      {
+        "question": "Does planting sorghum earlier help avoid losses from heat?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "ers_2022_sorghum-002",
+          "ers_2022_sorghum-001",
+          "ers_2022_sorghum-000"
+        ]
+      },
+      {
+        "question": "What temperatures damage wheat pollen?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "umn_2020_small_grains-003",
+          "umn_2020_small_grains-002",
+          "prasad_2015_sorghum-004"
+        ]
+      },
+      {
+        "question": "What temperatures do small grains like wheat grow best in?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "umn_2020_small_grains-006",
+          "umn_2020_small_grains-007",
+          "prasad_2015_sorghum-036"
+        ]
+      },
+      {
+        "question": "How does heat early in the season change the number of wheat spikelets?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "umn_2020_small_grains-002",
+          "umn_2020_small_grains-007",
+          "umn_2020_small_grains-001"
+        ]
+      }
+    ]
+  },
+  "keywords": {
+    "summary": {
+      "questions": 17,
+      "k": 3,
+      "guide_hit_at_k": 1.0,
+      "chunk_hit_at_k": 0.706,
+      "chunk_hit_at_1": 0.588,
+      "chunk_mrr": 0.678
+    },
+    "questions": [
+      {
+        "question": "At what average temperature does cotton stop holding on to its bolls?",
+        "guide_rank": 1,
+        "chunk_rank": null,
+        "top": [
+          "az1448-015",
+          "az1448-010",
+          "agrilife_2024_cotton-004"
+        ]
+      },
+      {
+        "question": "How much cooler than the air is a cotton canopy during the day?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-008",
+          "umn_2020_small_grains-003",
+          "az1448-007"
+        ]
+      },
+      {
+        "question": "What counts as Level 2 heat stress in cotton?",
+        "guide_rank": 1,
+        "chunk_rank": 7,
+        "top": [
+          "az1448-020",
+          "az1448-019",
+          "az1448-024"
+        ]
+      },
+      {
+        "question": "How many days after bloom do heat-stressed cotton bolls fall off?",
+        "guide_rank": 1,
+        "chunk_rank": 4,
+        "top": [
+          "az1448-012",
+          "agrilife_2024_cotton-006",
+          "agrilife_2024_cotton-008"
+        ]
+      },
+      {
+        "question": "Can planting date reduce the risk of heat stress in cotton?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-023",
+          "az1448-025",
+          "az1448-024"
+        ]
+      },
+      {
+        "question": "Why does water stress make cotton leaves hotter?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-027",
+          "agrilife_2024_cotton-006",
+          "az1448-018"
+        ]
+      },
+      {
+        "question": "How did the June 2022 heat wave affect Texas cotton at bloom?",
+        "guide_rank": 1,
+        "chunk_rank": 8,
+        "top": [
+          "agrilife_2022_heat-000",
+          "umn_2020_small_grains-000",
+          "agrilife_2022_heat-002"
+        ]
+      },
+      {
+        "question": "Are later-planted crops in the Texas Plains more at risk in a heat wave?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "agrilife_2022_heat-002",
+          "agrilife_2022_heat-000",
+          "agrilife_2024_cotton-001"
+        ]
+      },
+      {
+        "question": "How was South Plains dryland cotton rated in August 2024?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "agrilife_2024_cotton-007",
+          "agrilife_2024_cotton-006",
+          "agrilife_2024_cotton-000"
+        ]
+      },
+      {
+        "question": "How many acres of cotton did South Plains growers expect to harvest in 2024?",
+        "guide_rank": 1,
+        "chunk_rank": 2,
+        "top": [
+          "agrilife_2024_cotton-000",
+          "agrilife_2024_cotton-007",
+          "agrilife_2022_heat-002"
+        ]
+      },
+      {
+        "question": "Which growth stages of sorghum are most sensitive to high temperature?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "prasad_2015_sorghum-000",
+          "prasad_2015_sorghum-009",
+          "prasad_2015_sorghum-003"
+        ]
+      },
+      {
+        "question": "What day and night temperatures lowered sorghum floret fertility in the study?",
+        "guide_rank": 1,
+        "chunk_rank": null,
+        "top": [
+          "prasad_2015_sorghum-038",
+          "prasad_2015_sorghum-000",
+          "az1448-005"
+        ]
+      },
+      {
+        "question": "How much would sorghum yields drop with one degree Celsius of warming?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "ers_2022_sorghum-001",
+          "ers_2022_sorghum-002",
+          "ers_2022_sorghum-000"
+        ]
+      },
+      {
+        "question": "Does planting sorghum earlier help avoid losses from heat?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "ers_2022_sorghum-002",
+          "ers_2022_sorghum-001",
+          "agrilife_2024_cotton-001"
+        ]
+      },
+      {
+        "question": "What temperatures damage wheat pollen?",
+        "guide_rank": 2,
+        "chunk_rank": 2,
+        "top": [
+          "prasad_2015_sorghum-004",
+          "umn_2020_small_grains-003",
+          "agrilife_2022_heat-001"
+        ]
+      },
+      {
+        "question": "What temperatures do small grains like wheat grow best in?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "umn_2020_small_grains-006",
+          "umn_2020_small_grains-004",
+          "umn_2020_small_grains-003"
+        ]
+      },
+      {
+        "question": "How does heat early in the season change the number of wheat spikelets?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "umn_2020_small_grains-002",
+          "umn_2020_small_grains-001",
+          "umn_2020_small_grains-006"
+        ]
+      }
+    ]
+  },
+  "hybrid": {
+    "summary": {
+      "questions": 17,
+      "k": 3,
+      "guide_hit_at_k": 1.0,
+      "chunk_hit_at_k": 0.765,
+      "chunk_hit_at_1": 0.647,
+      "chunk_mrr": 0.713
+    },
+    "questions": [
+      {
+        "question": "At what average temperature does cotton stop holding on to its bolls?",
+        "guide_rank": 1,
+        "chunk_rank": null,
+        "top": [
+          "az1448-011",
+          "az1448-004",
+          "az1448-015"
+        ]
+      },
+      {
+        "question": "How much cooler than the air is a cotton canopy during the day?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-008",
+          "az1448-007",
+          "az1448-014"
+        ]
+      },
+      {
+        "question": "What counts as Level 2 heat stress in cotton?",
+        "guide_rank": 1,
+        "chunk_rank": null,
+        "top": [
+          "az1448-022",
+          "az1448-024",
+          "az1448-020"
+        ]
+      },
+      {
+        "question": "How many days after bloom do heat-stressed cotton bolls fall off?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-004",
+          "az1448-017",
+          "az1448-012"
+        ]
+      },
+      {
+        "question": "Can planting date reduce the risk of heat stress in cotton?",
+        "guide_rank": 1,
+        "chunk_rank": 3,
+        "top": [
+          "az1448-025",
+          "az1448-000",
+          "az1448-023"
+        ]
+      },
+      {
+        "question": "Why does water stress make cotton leaves hotter?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "az1448-027",
+          "az1448-000",
+          "az1448-021"
+        ]
+      },
+      {
+        "question": "How did the June 2022 heat wave affect Texas cotton at bloom?",
+        "guide_rank": 1,
+        "chunk_rank": 7,
+        "top": [
+          "agrilife_2022_heat-002",
+          "agrilife_2022_heat-000",
+          "agrilife_2024_cotton-000"
+        ]
+      },
+      {
+        "question": "Are later-planted crops in the Texas Plains more at risk in a heat wave?",
+        "guide_rank": 1,
+        "chunk_rank": 2,
+        "top": [
+          "agrilife_2022_heat-000",
+          "agrilife_2022_heat-002",
+          "agrilife_2022_heat-001"
+        ]
+      },
+      {
+        "question": "How was South Plains dryland cotton rated in August 2024?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "agrilife_2024_cotton-007",
+          "agrilife_2024_cotton-006",
+          "agrilife_2024_cotton-000"
+        ]
+      },
+      {
+        "question": "How many acres of cotton did South Plains growers expect to harvest in 2024?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "agrilife_2024_cotton-007",
+          "agrilife_2024_cotton-000",
+          "agrilife_2024_cotton-006"
+        ]
+      },
+      {
+        "question": "Which growth stages of sorghum are most sensitive to high temperature?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "prasad_2015_sorghum-000",
+          "prasad_2015_sorghum-003",
+          "prasad_2015_sorghum-006"
+        ]
+      },
+      {
+        "question": "What day and night temperatures lowered sorghum floret fertility in the study?",
+        "guide_rank": 1,
+        "chunk_rank": 7,
+        "top": [
+          "prasad_2015_sorghum-000",
+          "prasad_2015_sorghum-038",
+          "prasad_2015_sorghum-037"
+        ]
+      },
+      {
+        "question": "How much would sorghum yields drop with one degree Celsius of warming?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "ers_2022_sorghum-001",
+          "ers_2022_sorghum-002",
+          "ers_2022_sorghum-000"
+        ]
+      },
+      {
+        "question": "Does planting sorghum earlier help avoid losses from heat?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "ers_2022_sorghum-002",
+          "ers_2022_sorghum-001",
+          "prasad_2015_sorghum-002"
+        ]
+      },
+      {
+        "question": "What temperatures damage wheat pollen?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "umn_2020_small_grains-003",
+          "prasad_2015_sorghum-004",
+          "agrilife_2022_heat-001"
+        ]
+      },
+      {
+        "question": "What temperatures do small grains like wheat grow best in?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "umn_2020_small_grains-006",
+          "umn_2020_small_grains-007",
+          "umn_2020_small_grains-000"
+        ]
+      },
+      {
+        "question": "How does heat early in the season change the number of wheat spikelets?",
+        "guide_rank": 1,
+        "chunk_rank": 1,
+        "top": [
+          "umn_2020_small_grains-002",
+          "umn_2020_small_grains-001",
+          "umn_2020_small_grains-006"
+        ]
+      }
+    ]
+  }
+}
