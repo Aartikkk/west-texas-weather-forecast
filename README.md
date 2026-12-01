@@ -1,6 +1,6 @@
 # West Texas Weather Forecast
 
-Forecasts next-day high temperature and heat-stress days for West Texas from NOAA daily weather records.
+Forecasts next-day high temperature and heat-stress days for West Texas from NOAA daily weather records, and answers questions about a forecast from crop heat-stress guides.
 
 **Live site:** https://west-texas-weather.onrender.com (free hosting: the first visit after a quiet spell takes about a minute to wake up)
 
@@ -12,7 +12,8 @@ Forecasts next-day high temperature and heat-stress days for West Texas from NOA
 - `notebooks/01_check_raw_volume.py` (runs in Databricks) reads the raw files with Spark and shows rows and date range per station.
 - `quality.py` holds the rules for impossible values (temperatures outside −30 to 125 °F, high below low, rain outside 0 to 15 in).
 - `metrics.py` scores forecasts (MAE, RMSE, heat-stress recall and precision).
-- `tests/` checks the unit conversions, the daily reshape, the distance math, the station selection, the quality rules and the scoring.
+- `rag_build.py`, `rag.py`, `rag_eval.py` and `assistant.py` are the question assistant (see [Question assistant](#question-assistant-rag)).
+- `tests/` checks the unit conversions, the daily reshape, the distance math, the station selection, the quality rules, the scoring, the guide search and the assistant (with a fake Claude client, so no API key is needed).
 - GitHub Actions (`.github/workflows/ci.yml`) runs the linter (ruff) and the tests on every push, builds the Docker image, and deploys pushes to `main` (see [Deployment](#deployment)).
 
 ## Databricks pipeline (PySpark + Delta tables)
@@ -60,20 +61,48 @@ The notebooks run from a Databricks Git folder linked to this repo, so they impo
 
 | Route | What it returns |
 |---|---|
-| `/` | Web page: pick any test-year day, see the map of stations coloured by real high or forecast miss, the forecast vs the real high, a chart of the days around it, and a calendar of daily misses |
+| `/` | Web page, **Forecast**: map of stations coloured by real high or forecast miss, the chosen station's forecast vs the real high, and the Ask box |
+| `/look-back` | Web page, **Look back**: timeline of every test day with Play, the chart around the chosen day, all stations that day |
+| `/accuracy` | Web page, **Accuracy**: the three models compared on the test years, and a calendar of daily misses |
 | `/stations` | All 33 stations, nearest to Lubbock first |
 | `/forecast?station=<id>` | Tomorrow's high and heat-stress flag for one station (or `no_recent_data`) |
 | `/history`, `/timeline`, `/day`, `/notable`, `/test-forecasts` | Test-year forecasts vs real highs, used by the web page |
+| `POST /ask` | Answer a question about one station's forecast from the crop guides, with sources (see below) |
+| `/guides` | The 6 guides the assistant reads |
 | `/health` | Is the app up |
 | `/docs` | Interactive API docs |
 
+## Question assistant (RAG)
+
+The Ask box on the Forecast page answers questions such as "Will this heat hurt cotton at bloom?" about the forecast on screen. Answers come only from 6 crop heat-stress guides (University of Arizona, Texas A&M AgriLife, Frontiers in Plant Science, USDA ERS, University of Minnesota Extension), listed in `rag/sources.csv`.
+
+```mermaid
+flowchart LR
+    Q[Question + station + day] --> S[Search the guides<br/>BM25 keywords, top 4 passages]
+    F[Forecast for that day<br/>from the LSTM] --> P[Prompt]
+    S --> P
+    P --> C[Claude Haiku 5.5]
+    C --> A[Short answer with<br/>numbered sources]
+```
+
+| Step | Files | What happens |
+|---|---|---|
+| 1. Get the guides | `tools/download_guides.py` | Downloads each guide in `rag/sources.csv` to `data/guides/` (not committed). |
+| 2. Build the index | `rag_build.py`, `tools/build_rag_index.py` | Cleans the text, keeps the part between each guide's start and end markers, and cuts it into about 160-word passages with one sentence of overlap. Saves 97 passages and a FAISS index of their embeddings (BAAI/bge-small-en-v1.5) in `artifacts/rag/`. |
+| 3. Measure the search | `rag_eval.py`, `tools/eval_retrieval.py`, `rag/eval_questions.csv` | 17 test questions, each with the guide and exact phrase that answers it. Meaning search (embeddings) finds the right passage in its top 3 for 76% of questions, keyword search (BM25) for 71%; both find the right guide 100% of the time. |
+| 4. Answer | `rag.py`, `assistant.py`, `app.py` | `POST /ask` searches the passages, sends the best 4 and the station's forecast to Claude Haiku 5.5, and returns the answer and its sources. The prompt allows only the forecast and the passages, asks for numbered citations, and says to admit when the guides do not answer. |
+
+The live site uses keyword search: the embedding model needs about 280 MB more memory, and the free Render server has 512 MB. Keyword search keeps the app near 265 MB and still finds the right guide every time.
+
+Because the site is public, `/ask` takes 20 questions per visitor and 300 in total per day (counted in memory, reset each day). Questions longer than 300 characters are refused.
+
 ## Docker
 
-The `Dockerfile` builds a small image with only what the app needs to run (`requirements-app.txt`, the app code, `artifacts/` and `static/`). It runs as a normal user and listens on the `PORT` setting (8000 by default).
+The `Dockerfile` builds a small image with only what the app needs to run (`requirements-app.txt`, the app and assistant code, `artifacts/` and `static/`). It runs as a normal user and listens on the `PORT` setting (8000 by default).
 
 ```bash
 docker build -t west-texas-weather .
-docker run -p 8000:8000 west-texas-weather     # then open http://127.0.0.1:8000
+docker run -p 8000:8000 --env-file .env west-texas-weather     # then open http://127.0.0.1:8000
 ```
 
 ## Deployment
@@ -83,6 +112,8 @@ Every push to `main` goes through these GitHub Actions jobs. Each one runs only 
 1. **test**: ruff linter and pytest
 2. **docker**: builds the image, starts it, and checks that `/health` answers
 3. **publish**: pushes the image to GitHub Container Registry (`ghcr.io/aartikkk/west-texas-weather-forecast`, tagged `latest` and the commit ID), then calls a Render deploy hook (stored as the `RENDER_DEPLOY_HOOK` secret). Render pulls the new image and puts it live.
+
+The Claude API key is set on Render as the `ANTHROPIC_API_KEY` environment variable. Without it the site still works, and the Ask box says the assistant is not available.
 
 ## How to run
 
@@ -96,14 +127,20 @@ python clean.py                 # saves data/clean/USW00023042_daily.csv and cha
 pytest                          # runs the tests
 python ingest.py                # copies Lubbock-area stations to S3 and Databricks (needs .env, below)
 uvicorn app:app --reload        # web page at http://127.0.0.1:8000, API docs at /docs
+
+python tools/download_guides.py    # question assistant: download the guides
+python tools/build_rag_index.py    # build artifacts/rag/
+python tools/eval_retrieval.py     # score the search on rag/eval_questions.csv
+python tools/ask_live.py           # ask the real assistant two questions (needs ANTHROPIC_API_KEY)
 ```
 
-`ingest.py` reads three settings from a `.env` file (not committed):
+`ingest.py` and the app read these settings from a `.env` file (not committed):
 
 ```
 AWS_PROFILE=<profile in ~/.aws/credentials>
 WEATHER_BUCKET=<your S3 bucket name>
 DATABRICKS_PROFILE=<profile from `databricks auth login`>
+ANTHROPIC_API_KEY=<Claude API key, only for the Ask box>
 ```
 
 ## Data
