@@ -11,3 +11,7 @@ torch
 fastapi
 uvicorn
 httpx
+pypdf
+beautifulsoup4
+faiss-cpu
+fastembed
