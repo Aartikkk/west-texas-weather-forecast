@@ -1,4 +1,4 @@
-# Web app image: FastAPI + the saved LSTM model + the web page.
+# Web app image: FastAPI + the saved LSTM model + the web page + the question assistant.
 FROM python:3.12-slim
 
 # Links the image on GitHub's registry (GHCR) to this repo
@@ -15,7 +15,7 @@ COPY requirements-app.txt .
 RUN pip install -r requirements-app.txt
 
 # Only what the app reads at runtime
-COPY app.py forecast_model.py timeline.py ./
+COPY app.py forecast_model.py timeline.py assistant.py rag.py ./
 COPY artifacts/ artifacts/
 COPY static/ static/
 

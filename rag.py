@@ -73,14 +73,18 @@ class GuideSearch:
         self._model = None  # loaded on the first search
 
     @classmethod
-    def load(cls, folder=RAG_DIR):
-        import faiss
-
+    def load(cls, folder=RAG_DIR, keywords_only=False):
+        """keywords_only: skip the FAISS index and embedding model (saves ~280 MB of memory);
+        only mode="keywords" works then. The web app uses this on the 512 MB Render server."""
         folder = Path(folder)
         lines = (folder / "chunks.jsonl").read_text(encoding="utf-8").splitlines()
         chunks = [json.loads(line) for line in lines]
-        index = faiss.deserialize_index(np.frombuffer((folder / "index.faiss").read_bytes(), dtype="uint8"))
         info = json.loads((folder / "info.json").read_text(encoding="utf-8"))
+        if keywords_only:
+            return cls(chunks, None, info["model"])
+        import faiss
+
+        index = faiss.deserialize_index(np.frombuffer((folder / "index.faiss").read_bytes(), dtype="uint8"))
         if index.ntotal != len(chunks):
             raise ValueError("index and chunks.jsonl are out of step: rebuild the index")
         return cls(chunks, index, info["model"])
@@ -95,6 +99,8 @@ class GuideSearch:
         return vector
 
     def meaning_ranking(self, question):
+        if self.index is None:
+            raise ValueError("loaded with keywords_only=True: use mode='keywords'")
         _, ids = self.index.search(self.embed_question(question), len(self.chunks))
         return [int(i) for i in ids[0] if i >= 0]
 

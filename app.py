@@ -9,11 +9,13 @@ Run locally:  uvicorn app:app --reload   then open http://127.0.0.1:8000/docs
 
 import json
 import os
+from collections import Counter
+from datetime import date as Date
 from datetime import timedelta
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -191,8 +193,7 @@ def forecast_after(sid, today):
             "typical_error_f": TEST_MAE_F, "model": MODEL_NAME}
 
 
-# The guide search and the Claude client are made on the first question (the search loads a
-# ~70 MB embedding model). Tests replace them with fakes.
+# The guide search and the Claude client are made on the first question. Tests replace them with fakes.
 _assistant = {"search": None, "client": None}
 
 
@@ -200,7 +201,7 @@ def guide_search():
     if _assistant["search"] is None:
         import rag
 
-        _assistant["search"] = rag.GuideSearch.load()
+        _assistant["search"] = rag.GuideSearch.load(keywords_only=True)
     return _assistant["search"]
 
 
@@ -214,6 +215,45 @@ def claude_client():
     return _assistant["client"]
 
 
+# The site is public, so questions are capped per day (counted in memory; a restart resets them).
+DAILY_LIMIT_PER_VISITOR = 20
+DAILY_LIMIT_SITE = 300
+_asked = {"day": None, "site": 0, "by_visitor": Counter()}
+
+
+def visitor_id(request):
+    """Render sits behind a proxy, so the visitor's address is the first X-Forwarded-For entry."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
+def count_question(request):
+    today = Date.today()
+    if _asked["day"] != today:
+        _asked.update(day=today, site=0, by_visitor=Counter())
+    who = visitor_id(request)
+    if _asked["by_visitor"][who] >= DAILY_LIMIT_PER_VISITOR or _asked["site"] >= DAILY_LIMIT_SITE:
+        raise HTTPException(status_code=429, detail="Today's question limit is used up. Please try again tomorrow.")
+    _asked["by_visitor"][who] += 1
+    _asked["site"] += 1
+
+
+def load_guides(folder=ARTIFACTS / "rag"):
+    seen = {}
+    for line in (folder / "chunks.jsonl").read_text(encoding="utf-8").splitlines():
+        c = json.loads(line)
+        seen.setdefault(c["source_id"], {k: c[k] for k in ("title", "publisher", "year", "crop", "url")})
+    return list(seen.values())
+
+
+GUIDES = load_guides()
+
+
+@app.get("/guides", summary="The crop heat-stress guides the question assistant reads")
+def guides():
+    return GUIDES
+
+
 class Question(BaseModel):
     question: str = Field(..., description="e.g. Will tomorrow's heat hurt cotton at bloom?")
     station: str = Field(..., description="Station id from /stations, e.g. USW00023042")
@@ -222,12 +262,14 @@ class Question(BaseModel):
 
 
 @app.post("/ask", summary="Ask the crop heat-stress guides about tomorrow's forecast at one station")
-def ask(body: Question):
+def ask(body: Question, request: Request):
     import anthropic
 
     sid = known_station(body.station)
     forecast = forecast_after(sid, check_date(body.date, "date")) if body.date else FORECASTS[sid]
     try:
+        assistant.clean_question(body.question)
+        count_question(request)
         return assistant.ask(body.question, forecast, guide_search(), claude_client())
     except assistant.AskError as e:
         raise HTTPException(status_code=422, detail=str(e)) from None
@@ -247,5 +289,7 @@ PAGE = (STATIC / "index.html").read_text(encoding="utf-8").replace("__V__", ASSE
 
 
 @app.get("/", include_in_schema=False)
+@app.get("/look-back", include_in_schema=False)
+@app.get("/accuracy", include_in_schema=False)
 def page():
     return HTMLResponse(PAGE, headers={"Cache-Control": "no-cache"})

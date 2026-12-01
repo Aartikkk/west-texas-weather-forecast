@@ -21,7 +21,7 @@ class FakeSearch:
         self.queries = []
 
     def search(self, question, k=3, mode="meaning"):
-        self.queries.append(question)
+        self.queries.append((question, mode))
         return [CHUNK] * k
 
 
@@ -50,7 +50,8 @@ def test_ask_sends_forecast_and_numbered_excerpts():
     text = call["messages"][0]["content"]
     assert "Forecast high tomorrow: 101.2 F" in text and "[1] Cotton Heat Stress" in text
     assert "<question>\nWill cotton be hurt?\n</question>" in text
-    assert "101.2" in search.queries[0]
+    question, mode = search.queries[0]
+    assert (question, mode) == ("Will cotton be hurt?", "keywords")
 
 
 @pytest.mark.parametrize("question", ["", "   ", "x" * 301])
@@ -71,6 +72,7 @@ def fake_assistant(monkeypatch):
     fake = FakeClient()
     monkeypatch.setitem(api._assistant, "search", FakeSearch())
     monkeypatch.setitem(api._assistant, "client", fake)
+    monkeypatch.setitem(api._asked, "day", None)  # fresh daily counts for each test
     return fake
 
 
@@ -103,3 +105,39 @@ def test_ask_route_without_key_says_not_set_up(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     r = TestClient(api.app).post("/ask", json={"question": "Hot?", "station": LUBBOCK})
     assert r.status_code == 503
+
+
+def test_keywords_only_search_needs_no_index():
+    import rag
+
+    if not (rag.RAG_DIR / "chunks.jsonl").exists():
+        pytest.skip("guide chunks not built")
+    search = rag.GuideSearch.load(keywords_only=True)
+    hits = search.search("sorghum pollen heat flowering", k=3, mode="keywords")
+    assert len(hits) == 3 and search.index is None
+    with pytest.raises(ValueError):
+        search.search("sorghum", mode="meaning")
+
+
+def test_guides_lists_each_guide_once():
+    rows = TestClient(api.app).get("/guides").json()
+    assert len(rows) == 6 and len({g["url"] for g in rows}) == 6
+
+
+def test_daily_limit_per_visitor(fake_assistant, monkeypatch):
+    monkeypatch.setattr(api, "DAILY_LIMIT_PER_VISITOR", 2)
+    monkeypatch.setitem(api._asked, "day", None)
+    c = TestClient(api.app)
+    q = {"question": "Hot?", "station": LUBBOCK}
+    me, other = {"x-forwarded-for": "1.1.1.1"}, {"x-forwarded-for": "2.2.2.2"}
+    assert [c.post("/ask", json=q, headers=me).status_code for _ in range(3)] == [200, 200, 429]
+    assert c.post("/ask", json=q, headers=other).status_code == 200
+    assert c.post("/ask", json={"question": "", "station": LUBBOCK}, headers=other).status_code == 422
+    assert api._asked["by_visitor"]["2.2.2.2"] == 1  # an empty question is not counted
+
+
+def test_extra_page_paths_serve_the_page():
+    c = TestClient(api.app)
+    for path in ("/look-back", "/accuracy"):
+        r = c.get(path)
+        assert r.status_code == 200 and "<html" in r.text

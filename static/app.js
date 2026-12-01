@@ -1,7 +1,9 @@
 /* West Texas Weather Forecast: a "time machine" over every test-year forecast (2022 on).
-   Pick a day (timeline, arrows, Play or a notable day) and the map, station panel, table,
-   chart and miss calendar all show what the model forecast that day vs what really happened.
-   Data: /stations, /timeline, /notable, /test-forecasts (all from the same API). */
+   Three pages share one station and day (chosen in the bar at the top):
+     Forecast  - map, the station's forecast vs what happened, and the Ask box (crop guides + Claude)
+     Look back - timeline with Play, the chart around the day, all stations that day
+     Accuracy  - model comparison and the daily miss calendar
+   Data: /stations, /timeline, /notable, /test-forecasts, /guides, /ask (all from the same API). */
 (function () {
   "use strict";
 
@@ -16,8 +18,11 @@
   var S = {
     stations: [], byId: {}, start: null, data: {},      // data[station][dayNumber] = [forecast, real]
     days: [], dayIndex: {}, heatLine: 93, heatDay: 95,  // days = /timeline rows (dates with data)
-    di: 0, latest: 0, station: DEFAULT_STATION, mode: "real", sort: { key: "miles", dir: 1 }, playing: null
+    di: 0, latest: 0, station: DEFAULT_STATION, mode: "real", sort: { key: "miles", dir: 1 }, playing: null,
+    view: "forecast", guides: []
   };
+  var VIEWS = { "/": "forecast", "/look-back": "lookback", "/accuracy": "accuracy" };
+  var PATHS = { forecast: "/", lookback: "/look-back", accuracy: "/accuracy" };
   var map, markers = {}, labels = {}, chartHover = null;
 
   // ---------- helpers ----------
@@ -102,7 +107,7 @@
       document.documentElement.dataset.theme = next;
       try { localStorage.setItem("theme", next); } catch (e) {}
       label();
-      if (S.days.length) { drawTimeline(); drawWindow(); }
+      if (S.days.length) render();
     });
   }
 
@@ -296,6 +301,7 @@
     render();
   }
   function selectStation(sid) {
+    if (!S.byId[sid]) return;
     S.station = sid;
     render();
     markTableRow(true);
@@ -309,6 +315,7 @@
   }
   function updateUrl() {
     var u = new URL(location.href);
+    u.pathname = PATHS[S.view];
     u.searchParams.set("date", curDate());
     u.searchParams.set("station", S.station);
     u.searchParams.set("mode", S.mode);
@@ -322,12 +329,46 @@
       " · average miss " + r.mean_abs_miss_f.toFixed(1) + " °F";
     $("prev-day").disabled = S.di === 0;
     $("next-day").disabled = S.di === S.days.length - 1;
-    drawTimeline();
-    refreshMarkers();
-    drawDetails();
-    drawDayTable();
-    drawWindow();
+    $("station-select").value = S.station;
+    // Only the page on screen is drawn (hidden charts have no width to draw into)
+    if (S.view === "forecast") { refreshMarkers(); drawDetails(); drawAsk(); }
+    if (S.view === "lookback") { drawTimeline(); drawDayTable(); drawWindow(); }
+    if (S.view === "accuracy") { drawWindow(); }
     updateUrl();
+  }
+
+  // ---------- pages ----------
+  function showView(view, push) {
+    if (!PATHS[view]) view = "forecast";
+    stopPlay();
+    S.view = view;
+    document.body.dataset.view = view;
+    document.querySelectorAll("main.view").forEach(function (m) { m.hidden = m.dataset.view !== view; });
+    document.querySelectorAll(".tabs a").forEach(function (a) {
+      if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (push) history.pushState(null, "", PATHS[view] + location.search);
+    if (view === "forecast" && map) { map.invalidateSize(); fitRing(); }
+    if (S.days.length) { render(); if (view === "lookback") markTableRow(true); }
+  }
+  function setupTabs() {
+    document.querySelectorAll(".tabs a").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;   // let "open in new tab" work
+        e.preventDefault();
+        showView(a.dataset.view, true);
+        window.scrollTo(0, 0);
+      });
+    });
+    window.addEventListener("popstate", function () { showView(VIEWS[location.pathname] || "forecast", false); });
+  }
+  function fillStationSelect() {
+    var sel = $("station-select");
+    sel.innerHTML = "";
+    S.stations.forEach(function (s) {
+      sel.appendChild(el("option", { value: s.station_id }, s.station_name + " · " + Math.round(s.miles_from_lubbock) + " mi"));
+    });
+    sel.addEventListener("change", function () { stopPlay(); selectStation(sel.value); });
   }
 
   // ---------- play ----------
@@ -355,6 +396,10 @@
     d.innerHTML = "";
     d.appendChild(el("h2", null, s.station_name));
     d.appendChild(el("p", { class: "meta" }, Math.round(s.miles_from_lubbock) + " mi from Lubbock · records since " + s.first_date.slice(0, 4)));
+    var more = el("p", { class: "more" });
+    var go = el("a", { href: PATHS.lookback }, "See the days around it →");
+    go.addEventListener("click", function (e) { e.preventDefault(); showView("lookback", true); window.scrollTo(0, 0); });
+    more.appendChild(go);
     if (!r) {
       d.appendChild(el("p", { class: "nodata" }, "No forecast for this station on " + fmtLong(dte) + ": its record is missing highs or lows around that day."));
       return;
@@ -386,6 +431,7 @@
     line.appendChild(sunIcon(18, o === "caught" || o === "missed"));
     line.appendChild(document.createTextNode(text));
     d.appendChild(line);
+    d.appendChild(more);
   }
 
   // ---------- table: all stations on the chosen day ----------
@@ -465,14 +511,18 @@
   function drawWindow() {
     if (!S.days.length) return;
     var all = windowRows(), rows = all.filter(function (x) { return x.r; });
-    var s = S.byId[S.station];
-    $("chart-sub").textContent = s.station_name + " · " + fmtLong(all[0].date) + " to " + fmtLong(all[all.length - 1].date) +
-      " · the chosen day is marked · click any day to jump to it";
-    $("miss-sub").textContent = "One square per day around the chosen day (outlined). Pale = within 2 °F; darkest = off by 9 °F or more. Click a square to jump to that day.";
-    drawChart(all, rows);
-    drawStats(rows);
-    drawMiss(all);
-    drawChartTable(rows);
+    var s = S.byId[S.station], span = fmtLong(all[0].date) + " to " + fmtLong(all[all.length - 1].date);
+    if (S.view === "lookback") {
+      $("chart-sub").textContent = s.station_name + " · " + span + " · the chosen day is marked · click any day to jump to it";
+      drawChart(all, rows);
+      drawStats(rows, "stats");
+    } else {
+      chartHover = null;
+      $("miss-sub").textContent = s.station_name + " · " + span + ". One square per day; the chosen day is outlined. Pale = within 2 °F, darkest = off by 9 °F or more. Click a square to choose that day.";
+      drawMiss(all);
+      drawStats(rows, "miss-stats");
+      drawChartTable(rows);
+    }
   }
 
   function drawChart(all, rows) {
@@ -582,8 +632,8 @@
     hit.addEventListener("click", function (e) { stopPlay(); setDay(nearestIndex(nearestRow(e.clientX - svg.getBoundingClientRect().left).date)); });
   }
 
-  function drawStats(rows) {
-    var dl = $("stats");
+  function drawStats(rows, id) {
+    var dl = $(id);
     dl.innerHTML = "";
     if (!rows.length) return;
     var miss = rows.map(function (x) { return Math.abs(x.r.miss); });
@@ -663,10 +713,137 @@
     box.appendChild(cols);
   }
 
+  // ---------- Ask the crop guides (Forecast page) ----------
+  // Talks about the forecast on screen: the chosen day's forecast, made the day before.
+  // So /ask gets the day before the chosen day as "today".
+  var ASK = { key: null, seq: 0, busy: false };
+  function askToday() { return iso(new Date(day(curDate()).getTime() - DAY_MS)); }
+  function setAskEnabled(on) {
+    $("ask-input").disabled = !on;
+    $("ask-button").disabled = !on || ASK.busy;
+    document.querySelectorAll("#ask-examples button").forEach(function (b) { b.disabled = !on || ASK.busy; });
+  }
+  function drawAsk() {
+    var s = S.byId[S.station], dte = curDate(), r = rowFor(S.station, dte), key = S.station + "|" + dte;
+    $("ask-context").textContent = r
+      ? "About " + s.station_name + "'s forecast for " + fmtLong(dte) + ": " + Math.round(r.forecast) + " °F, made the day before."
+      : "No forecast for this station on this day, so there is nothing to ask about.";
+    if (key !== ASK.key) {        // never leave an answer next to a different forecast
+      ASK.key = key;
+      ASK.seq++;
+      ASK.busy = false;
+      $("ask-button").textContent = "Ask";
+      showGuides();
+    }
+    setAskEnabled(!!r);
+  }
+  function showGuides() {
+    var out = $("ask-out");
+    out.innerHTML = "";
+    if (!S.guides.length) return;
+    out.appendChild(el("p", { class: "ask-how" }, "Your question is matched to passages in these 6 guides, then Claude Haiku writes a short answer from them, with sources."));
+    var ul = el("ul", { class: "guides" });
+    S.guides.forEach(function (g) {
+      var li = el("li");
+      li.appendChild(el("span", { class: "crop" }, g.crop));
+      li.appendChild(el("a", { href: g.url, target: "_blank", rel: "noopener" }, g.title));
+      li.appendChild(el("span", { class: "pub" }, g.publisher + ", " + g.year));
+      ul.appendChild(li);
+    });
+    out.appendChild(ul);
+  }
+  function askFailed(seq, q, message) {
+    if (seq !== ASK.seq) return;
+    var out = $("ask-out");
+    out.innerHTML = "";
+    out.appendChild(el("p", { class: "ask-q" }, q));
+    out.appendChild(el("p", { class: "error" }, message));
+    var b = el("button", { type: "button", class: "retry" }, "Try again");
+    b.addEventListener("click", function () { askQuestion(q); });
+    out.appendChild(b);
+  }
+  function askQuestion(q) {
+    q = (q || "").replace(/\s+/g, " ").trim();
+    if (!q) { $("ask-input").focus(); return; }
+    var out = $("ask-out"), seq = ++ASK.seq;
+    ASK.busy = true;
+    $("ask-button").textContent = "Asking…";
+    setAskEnabled(true);
+    out.innerHTML = "";
+    out.appendChild(el("p", { class: "ask-q" }, q));
+    out.appendChild(el("p", { class: "ask-wait" }, "Reading the guides…"));
+    fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question: q, station: S.station, date: askToday() }) })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (j) {
+          if (seq !== ASK.seq) return;            // the station or day changed while waiting
+          if (res.ok) { showAnswer(q, j); return; }
+          askFailed(seq, q, typeof j.detail === "string" ? j.detail
+            : res.status === 503 ? "The question assistant is not available right now." : "Something went wrong. Please try again.");
+        });
+      }, function () { askFailed(seq, q, "Could not reach the server. Please try again."); })
+      .then(function () {
+        if (seq !== ASK.seq) return;
+        ASK.busy = false;
+        $("ask-button").textContent = "Ask";
+        setAskEnabled(!!rowFor(S.station, curDate()));
+      });
+  }
+  function showAnswer(q, j) {
+    var out = $("ask-out");
+    out.innerHTML = "";
+    out.appendChild(el("p", { class: "ask-q" }, q));
+    // each guide once, with the excerpt numbers that came from it
+    var groups = [], byUrl = {}, groupOf = {}, cited = {};
+    j.sources.forEach(function (s) {
+      if (byUrl[s.url] == null) { byUrl[s.url] = groups.length; groups.push({ s: s, nums: [] }); }
+      groups[byUrl[s.url]].nums.push(s.n);
+      groupOf[s.n] = byUrl[s.url];
+    });
+    function mark(g, on) { var li = $("src-" + g); if (li) li.classList.toggle("lit", on); }
+    var p = el("p", { class: "ask-answer" });
+    j.answer.split(/(\[\d+\])/).forEach(function (part) {
+      var m = part.match(/^\[(\d+)\]$/);
+      if (!m || groupOf[m[1]] == null) { p.appendChild(document.createTextNode(part)); return; }
+      var g = groupOf[m[1]];
+      cited[g] = true;
+      var a = el("a", { href: "#src-" + g, class: "cite" }, m[0]);
+      a.addEventListener("mouseenter", function () { mark(g, true); });
+      a.addEventListener("mouseleave", function () { mark(g, false); });
+      a.addEventListener("focus", function () { mark(g, true); });
+      a.addEventListener("blur", function () { mark(g, false); });
+      p.appendChild(a);
+    });
+    out.appendChild(p);
+    out.appendChild(el("p", { class: "src-title" }, "Sources"));
+    var ul = el("ul", { class: "sources" });
+    groups.forEach(function (gr, g) {
+      var li = el("li", { id: "src-" + g, class: cited[g] ? "" : "uncited" });
+      li.appendChild(el("span", { class: "nums" }, gr.nums.map(function (n) { return "[" + n + "]"; }).join(" ")));
+      li.appendChild(el("a", { href: gr.s.url, target: "_blank", rel: "noopener" }, gr.s.title));
+      li.appendChild(el("span", { class: "pub" }, gr.s.publisher + ", " + gr.s.year));
+      ul.appendChild(li);
+    });
+    out.appendChild(ul);
+    out.appendChild(el("p", { class: "ask-note" }, "AI answer from the guides, not advice. The forecast is usually within about 6 °F."));
+  }
+  function setupAsk() {
+    var input = $("ask-input"), count = $("ask-count");
+    $("ask-form").addEventListener("submit", function (e) { e.preventDefault(); if (!ASK.busy) askQuestion(input.value); });
+    input.addEventListener("input", function () {
+      count.hidden = input.value.length < 250;
+      count.textContent = input.value.length + " / 300 characters";
+    });
+    document.querySelectorAll("#ask-examples button").forEach(function (b) {
+      b.addEventListener("click", function () { if (ASK.busy) return; input.value = b.textContent; askQuestion(b.textContent); });
+    });
+  }
+
   // ---------- start ----------
   function load() {
     $("details").innerHTML = '<p class="muted">Loading every forecast…</p>';
-    Promise.all([getJSON("/stations"), getJSON("/timeline"), getJSON("/notable"), getJSON("/test-forecasts"), getJSON("/static/data/counties.geojson")])
+    Promise.all([getJSON("/stations"), getJSON("/timeline"), getJSON("/notable"), getJSON("/test-forecasts"), getJSON("/static/data/counties.geojson"),
+                 getJSON("/guides").catch(function () { return []; })])
       .then(function (res) {
         S.stations = res[0];
         S.stations.forEach(function (s) { S.byId[s.station_id] = s; });
@@ -690,12 +867,14 @@
         while (S.latest > 0 && S.days[S.latest].reporting < MIN_REPORTING) S.latest--;
         S.di = q.get("date") ? nearestIndex(q.get("date")) : S.latest;
 
+        S.guides = res[5];
+        S.view = VIEWS[location.pathname] || "forecast";   // read before anything rewrites the address
+        fillStationSelect();
         setupMap(res[4]);
         addMarkers();
         drawNotable(res[2]);
         setMode(q.get("mode") === "miss" ? "miss" : "real");
-        render();
-        markTableRow(true);
+        showView(S.view, false);
       })
       .catch(function (err) {
         console.error(err);
@@ -721,11 +900,16 @@
       if (e.key === "ArrowRight") { stopPlay(); setDay(S.di + 1); e.preventDefault(); }
     });
     var t;
-    window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(function () { if (S.days.length) { drawTimeline(); drawWindow(); } }, 120); });
+    window.addEventListener("resize", function () {
+      clearTimeout(t);
+      t = setTimeout(function () { if (S.days.length && S.view !== "forecast") render(); }, 120);
+    });
   }
 
   setupTheme();
+  setupTabs();
   setupSorting();
   setupControls();
+  setupAsk();
   load();
 })();

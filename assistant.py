@@ -10,6 +10,9 @@ The client and the search are passed in, so tests can use fakes (no API key need
 MODEL = "claude-haiku-5-5"
 MAX_QUESTION_CHARS = 300
 TOP_K = 4  # guide excerpts sent with each question
+# Keyword search (BM25): no embedding model, so the app fits in Render's 512 MB. On the 17 test
+# questions it finds the right guide as often as meaning search (100%), the right section 71% vs 76%.
+SEARCH_MODE = "keywords"
 
 SYSTEM = """You answer questions from farmers and crop advisers in West Texas about heat stress on crops.
 
@@ -22,6 +25,7 @@ Rules:
 - Cite excerpts by number in square brackets, like [1] or [2][3], right after the claim they support.
 - Give the forecast as a forecast, not a fact, and mention its typical error once if it matters.
 - The forecast covers tomorrow only. Mention that only if the question asks about a later day.
+- Name the forecast day by its date (like "July 14"), not as "tomorrow".
 - Answer in at most 3 short sentences. No headings, lists or markdown."""
 
 
@@ -70,8 +74,9 @@ def ask(question, forecast, search, client, k=TOP_K):
     q = clean_question(question)
     if forecast.get("status") != "ok":
         raise AskError("This station has no forecast for tomorrow, so there is nothing to ask about.")
-    # Search with the question and the crop-weather context, so short questions still find heat text.
-    chunks = search.search(f"{q} heat stress at {forecast['forecast_high_f']} F", k=k)
+    # Search with the question as typed: extra words like "heat stress" match the cotton guide's
+    # title and crowd out the crop the person asked about.
+    chunks = search.search(q, k=k, mode=SEARCH_MODE)
     response = client.messages.create(
         model=MODEL,
         max_tokens=1500,

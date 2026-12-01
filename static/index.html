@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/static/style.css?v=__V__">
 </head>
-<body>
+<body data-view="forecast">
   <header class="bar">
     <div class="bar-title">
       <h1>West Texas Weather Forecast</h1>
@@ -32,26 +32,35 @@
     </nav>
   </header>
 
-  <section class="timebar" aria-label="Choose a day">
+  <nav class="tabs" aria-label="Pages">
+    <a href="/" data-view="forecast">Forecast</a>
+    <a href="/look-back" data-view="lookback">Look back</a>
+    <a href="/accuracy" data-view="accuracy">Accuracy</a>
+  </nav>
+
+  <!-- Shared on every page: which station and day -->
+  <section class="timebar" aria-label="Choose a station and day">
     <div class="tb-top">
       <div class="tb-date">
-        <p class="tb-label">Showing the forecast for</p>
+        <p class="tb-label">Forecast for</p>
         <h2 id="tb-date"></h2>
         <p class="tb-sub" id="tb-sub"></p>
       </div>
       <div class="tb-controls">
+        <label class="pick-station">
+          <span>Station</span>
+          <select id="station-select"></select>
+        </label>
         <button type="button" class="btn" id="prev-day" aria-label="Previous day">◀ Day</button>
-        <button type="button" class="btn btn-main" id="play" aria-pressed="false">Play</button>
         <button type="button" class="btn" id="next-day" aria-label="Next day">Day ▶</button>
         <button type="button" class="btn" id="latest">Latest</button>
+        <button type="button" class="btn btn-main" id="play" aria-pressed="false" data-only="lookback">Play</button>
       </div>
     </div>
-    <div class="timeline" id="timeline"></div>
-    <p class="hint tl-hint">Region's average real high each day, with heat days underneath. Click or drag to pick a day, or use the ← → keys.</p>
-    <div class="notable" id="notable"></div>
   </section>
 
-  <main class="layout">
+  <!-- Page 1: Forecast -->
+  <main class="view view-forecast" data-view="forecast">
     <section class="map-wrap" aria-label="Map of stations around Lubbock">
       <div id="map"></div>
       <div class="map-top">
@@ -60,39 +69,40 @@
           <button type="button" data-mode="real" aria-pressed="true">Real high</button>
           <button type="button" data-mode="miss" aria-pressed="false">Forecast miss</button>
         </div>
-        <p class="map-hint">Click a station to see it below</p>
+        <p class="map-hint">Click a station to choose it</p>
       </div>
       <div class="map-key" id="map-key" aria-hidden="true"></div>
     </section>
-
     <div class="side">
       <section class="details" id="details" aria-live="polite">
         <p class="muted">Loading stations…</p>
       </section>
-
-      <section class="table-block" aria-labelledby="table-title">
-        <div class="table-head">
-          <h3 id="table-title">All stations that day</h3>
-          <span class="hint">Click a row to select · click a title to sort</span>
+      <section class="ask" aria-labelledby="ask-title">
+        <h2 id="ask-title">Ask the crop guides</h2>
+        <p class="ask-context" id="ask-context"></p>
+        <form class="ask-form" id="ask-form">
+          <label for="ask-input" class="sr-only">Your question</label>
+          <input id="ask-input" type="text" maxlength="300" autocomplete="off" placeholder="e.g. Will this heat hurt my cotton?">
+          <button type="submit" class="btn btn-main" id="ask-button">Ask</button>
+        </form>
+        <p class="ask-count hint" id="ask-count" hidden></p>
+        <div class="ask-examples" id="ask-examples">
+          <button type="button" class="chip">Will this heat hurt cotton at bloom?</button>
+          <button type="button" class="chip">Is sorghum at risk while flowering?</button>
+          <button type="button" class="chip">Should I worry about wheat at heading?</button>
         </div>
-        <div class="table-wrap">
-          <table class="stations" id="stations">
-            <thead>
-              <tr>
-                <th scope="col"><button type="button" data-sort="name">Station</button></th>
-                <th scope="col" class="num"><button type="button" data-sort="miles" aria-sort="ascending">Miles</button></th>
-                <th scope="col" class="num"><button type="button" data-sort="forecast">Forecast</button></th>
-                <th scope="col" class="num"><button type="button" data-sort="real">Real</button></th>
-                <th scope="col" class="num"><button type="button" data-sort="miss">Miss</button></th>
-                <th scope="col" class="plain">Heat flag</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
+        <div class="ask-out" id="ask-out" aria-live="polite"></div>
       </section>
     </div>
+  </main>
 
+  <!-- Page 2: Look back -->
+  <main class="view view-lookback" data-view="lookback" hidden>
+    <section class="tl-block" aria-label="Every test day">
+      <div class="timeline" id="timeline"></div>
+      <p class="hint tl-hint">Region's average real high each day, with heat days underneath. Click or drag to pick a day, use the ← → keys, or press Play.</p>
+      <div class="notable" id="notable"></div>
+    </section>
     <section class="chart-wrap" aria-labelledby="chart-title">
       <div class="chart-head">
         <h2 id="chart-title">Around this day</h2>
@@ -107,7 +117,51 @@
       <div class="chart" id="chart"></div>
       <dl class="stats" id="stats"></dl>
     </section>
+    <section class="table-block" aria-labelledby="table-title">
+      <div class="table-head">
+        <h2 id="table-title">All stations that day</h2>
+        <span class="hint">Click a row to choose that station · click a title to sort</span>
+      </div>
+      <div class="table-wrap">
+        <table class="stations" id="stations">
+          <thead>
+            <tr>
+              <th scope="col"><button type="button" data-sort="name">Station</button></th>
+              <th scope="col" class="num"><button type="button" data-sort="miles" aria-sort="ascending">Miles</button></th>
+              <th scope="col" class="num"><button type="button" data-sort="forecast">Forecast</button></th>
+              <th scope="col" class="num"><button type="button" data-sort="real">Real</button></th>
+              <th scope="col" class="num"><button type="button" data-sort="miss">Miss</button></th>
+              <th scope="col" class="plain">Heat flag</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
+  <!-- Page 3: Accuracy -->
+  <main class="view view-accuracy" data-view="accuracy" hidden>
+    <section class="models" aria-labelledby="models-title">
+      <h2 id="models-title">Which model forecasts best</h2>
+      <p class="chart-sub muted">Every station on every test day, January 2022 to November 2026 (55,501 forecasts). The models never saw these days while training.</p>
+      <div class="model-grid">
+        <table class="model-table">
+          <thead>
+            <tr><th scope="col">Model</th><th scope="col" class="num">Average miss</th><th scope="col" class="num">Big misses (RMSE)</th><th scope="col" class="num">Heat days caught</th><th scope="col" class="num">Heat alarms that were right</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Baseline: tomorrow = today</td><td class="num">6.88 °F</td><td class="num">9.61 °F</td><td class="num">83%</td><td class="num">74%</td></tr>
+            <tr><td>Random Forest</td><td class="num">6.08 °F</td><td class="num">8.13 °F</td><td class="num">81%</td><td class="num">78%</td></tr>
+            <tr class="best"><td>PyTorch LSTM (used here)</td><td class="num">5.87 °F</td><td class="num">8.12 °F</td><td class="num">82%</td><td class="num">77%</td></tr>
+          </tbody>
+        </table>
+        <dl class="model-facts">
+          <div><dt>Better than the baseline</dt><dd>14.7%<small>lower average miss</small></dd></div>
+          <div><dt>Heat line</dt><dd>93 °F<small>forecast at or above = heat alarm</small></dd></div>
+        </dl>
+      </div>
+    </section>
     <section class="miss-wrap" aria-labelledby="miss-title">
       <div class="miss-head">
         <h2 id="miss-title">How far off each forecast was</h2>
@@ -119,6 +173,7 @@
       </div>
       <p class="chart-sub muted" id="miss-sub"></p>
       <div class="miss" id="miss"></div>
+      <dl class="stats" id="miss-stats"></dl>
       <details class="chart-table">
         <summary>Show these days as a table</summary>
         <div id="chart-table"></div>
@@ -129,6 +184,7 @@
   <footer class="foot">
     <span>Data: NOAA Global Historical Climatology Network Daily</span>
     <span>Model: PyTorch LSTM, average miss 5.9 °F on 2022–2026 test days</span>
+    <span>Answers: Claude Haiku, from 6 extension guides</span>
     <span>County outlines: US Census Bureau</span>
   </footer>
 
