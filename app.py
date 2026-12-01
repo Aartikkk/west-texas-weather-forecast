@@ -8,6 +8,7 @@ Run locally:  uvicorn app:app --reload   then open http://127.0.0.1:8000/docs
 """
 
 import json
+import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -16,7 +17,9 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
+import assistant
 import forecast_model as fm
 import timeline as tl
 
@@ -173,6 +176,65 @@ def notable():
 @app.get("/test-forecasts", summary="Every test-year forecast in one compact download (used by the web page)")
 def test_forecasts():
     return COMPACT
+
+
+def forecast_after(sid, today):
+    """The model's forecast for the day after `today` (a test-year day), shaped like /forecast."""
+    tomorrow = str((pd.Timestamp(today) + timedelta(days=1)).date())
+    rows = TEST[(TEST["station_id"] == sid) & (TEST["forecast_for"] == tomorrow)]
+    if rows.empty:
+        raise HTTPException(status_code=404, detail=f"No forecast for the day after {today} at this station.")
+    high = round(float(rows["forecast_high"].iloc[0]), 1)
+    return {"station_id": sid, "station_name": display_name(BY_ID[sid]["station_name"]), "status": "ok",
+            "data_through": today, "forecast_for": tomorrow, "forecast_high_f": high,
+            "heat_stress": high >= HEAT_LINE_F, "heat_line_f": HEAT_LINE_F,
+            "typical_error_f": TEST_MAE_F, "model": MODEL_NAME}
+
+
+# The guide search and the Claude client are made on the first question (the search loads a
+# ~70 MB embedding model). Tests replace them with fakes.
+_assistant = {"search": None, "client": None}
+
+
+def guide_search():
+    if _assistant["search"] is None:
+        import rag
+
+        _assistant["search"] = rag.GuideSearch.load()
+    return _assistant["search"]
+
+
+def claude_client():
+    if _assistant["client"] is None:
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            raise HTTPException(status_code=503, detail="The question assistant is not set up on this server.")
+        import anthropic
+
+        _assistant["client"] = anthropic.Anthropic(timeout=30.0, max_retries=1)
+    return _assistant["client"]
+
+
+class Question(BaseModel):
+    question: str = Field(..., description="e.g. Will tomorrow's heat hurt cotton at bloom?")
+    station: str = Field(..., description="Station id from /stations, e.g. USW00023042")
+    date: str | None = Field(None, description="Treat this test-year day as today (the page's chosen day). "
+                                               "Leave out to use the newest forecast.")
+
+
+@app.post("/ask", summary="Ask the crop heat-stress guides about tomorrow's forecast at one station")
+def ask(body: Question):
+    import anthropic
+
+    sid = known_station(body.station)
+    forecast = forecast_after(sid, check_date(body.date, "date")) if body.date else FORECASTS[sid]
+    try:
+        return assistant.ask(body.question, forecast, guide_search(), claude_client())
+    except assistant.AskError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
+    except anthropic.RateLimitError:
+        raise HTTPException(status_code=503, detail="Too many questions right now. Try again in a minute.") from None
+    except (anthropic.APIStatusError, anthropic.APIConnectionError):
+        raise HTTPException(status_code=502, detail="The assistant is not answering right now. Try again later.") from None
 
 
 # The web page: static/index.html at "/", its files under /static

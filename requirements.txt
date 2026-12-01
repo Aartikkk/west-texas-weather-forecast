@@ -15,3 +15,4 @@ pypdf
 beautifulsoup4
 faiss-cpu
 fastembed
+anthropic
